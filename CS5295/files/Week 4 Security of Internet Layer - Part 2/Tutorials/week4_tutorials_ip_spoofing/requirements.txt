@@ -1,0 +1,2 @@
+# Reuse the Jupyter/ipykernel environment from the previous tutorial.
+scapy==2.7.0

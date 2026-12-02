@@ -1,0 +1,52 @@
+name: cs5295-spoofing
+
+# Three distinct Linux network namespaces; no host networking or published ports.
+x-node: &node
+  build: .
+  image: cs5295-ip-spoofing:local
+  volumes:
+    - ./runtime:/lab:ro
+  cap_drop: [ALL]
+  cap_add: [NET_RAW]
+  security_opt:
+    - no-new-privileges:true
+  read_only: true
+  tmpfs:
+    - /tmp
+  pids_limit: 64
+  mem_limit: 256m
+  healthcheck:
+    test: [CMD, python, /lab/node.py, health]
+    interval: 2s
+    timeout: 3s
+    retries: 15
+    start_period: 3s
+services:
+  attacker:
+    <<: *node
+    environment:
+      ROLE: attacker
+    networks:
+      lab:
+        ipv4_address: 10.77.53.10
+  server:
+    <<: *node
+    environment:
+      ROLE: server
+    networks:
+      lab:
+        ipv4_address: 10.77.53.20
+  victim:
+    <<: *node
+    environment:
+      ROLE: victim
+    networks:
+      lab:
+        ipv4_address: 10.77.53.30
+networks:
+  lab:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.77.53.0/24
